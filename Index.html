@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Research Engagement Game</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<style>
+/* ===== Modern Geometric Glass Theme ===== */
+:root {
+  --bg-gradient: linear-gradient(135deg, #0a0f1e 0%, #161e2d 100%);
+  --glass-bg: rgba(255, 255, 255, 0.05);
+  --glass-border: rgba(34, 211, 238, 0.25);
+  --accent-cyan: #22d3ee;
+  --text-main: #f8fafc;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+body {
+  font-family: 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg-gradient);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--text-main);
+  position: relative;
+}
+
+.shape {
+  position: absolute;
+  background: rgba(34, 211, 238, 0.07);
+  border: 1px solid rgba(34, 211, 238, 0.15);
+  z-index: 1;
+  animation: float linear infinite;
+}
+
+@keyframes float {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  20% { opacity: 0.5; }
+  80% { opacity: 0.5; }
+  100% { transform: translate(150px, -110vh) rotate(360deg); opacity: 0; }
+}
+
+.container {
+  width: 90%;
+  max-width: 750px;
+  min-height: 550px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  padding: 40px;
+  border-radius: 15px;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--glass-border);
+  animation: scaleIn 0.5s ease;
+  z-index: 10;
+  display: flex; flex-direction: column; justify-content: center;
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+h1, h2 { text-align: center; margin-top: 0; color: var(--accent-cyan); letter-spacing: 1.5px; text-transform: uppercase; }
+.subtitle { text-align: center; font-size: 0.85rem; color: #94a3b8; margin-bottom: 25px; }
+
+.scenario {
+  background: rgba(0, 0, 0, 0.25);
+  padding: 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  line-height: 1.6;
+  white-space: pre-line;
+  border: 1px solid rgba(34, 211, 238, 0.15);
+  color: #e2e8f0;
+}
+
+.option-btn {
+  background: rgba(255, 255, 255, 0.05);
+  padding: 16px;
+  margin: 10px 0;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.3s ease;
+  color: #fff;
+  font-weight: 600;
+  border: 1px solid var(--accent-cyan);
+  text-transform: uppercase;
+}
+
+.option-btn:hover {
+  background: rgba(34, 211, 238, 0.2);
+  box-shadow: 0 0 15px rgba(34, 211, 238, 0.4);
+}
+
+#progressBar { width: 100%; height: 4px; background: rgba(255,255,255,0.1); margin-bottom: 20px; }
+#progressFill { height: 100%; width: 0%; background: var(--accent-cyan); transition: 0.4s; }
+
+.feedback { margin-top: 15px; padding: 12px; text-align: center; font-weight: bold; border-radius: 4px; }
+.correct { color: #4ade80; border: 1px solid #4ade80; background: rgba(74, 222, 128, 0.1); }
+.wrong { color: #f87171; border: 1px solid #f87171; background: rgba(248, 113, 113, 0.1); }
+
+.review-area {
+  max-height: 250px;
+  overflow-y: auto;
+  padding-right: 10px;
+  margin-bottom: 20px;
+}
+.review-area::-webkit-scrollbar { width: 5px; }
+.review-area::-webkit-scrollbar-thumb { background: var(--accent-cyan); border-radius: 10px; }
+
+hr { border: 0; border-top: 1px solid rgba(255, 255, 255, 0.1); margin: 20px 0; }
+</style>
+</head>
+
+<body>
+<div class="container" id="app"></div>
+
+<script>
+let audioCtx;
+
+function playSfx(type) {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    if (type === 'correct') {
+        osc.frequency.setValueAtTime(523, audioCtx.currentTime); 
+        osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+    } else if (type === 'wrong') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+    } else {
+        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+    }
+}
+
+const problems = {
+    easy: [
+        "Students struggle to organize their research paper structure (Introduction, RRL, Methodology).",
+        "Students frequently procrastinate on their research data collection due to poor time management skills."
+    ],
+    medium: [
+        "High levels of environmental noise in the community affect the focus of Grade 12 students during research writing.",
+        "The limited availability of physical library resources prevents students from accessing diverse academic literature."
+    ],
+    hard: [
+        "The correlation between student sleep deprivation and the accuracy of complex data processing in research projects.",
+        "Comparing the effectiveness of peer-led mentorship versus teacher-led instruction on the quality of student research outputs."
+    ]
+};
+
+let difficulty=""; let level=1; let stage=0; let score=0; let review=[];
+const TOTAL_STAGES=8;
+
+function createShapes() {
+    for (let i = 0; i < 30; i++) {
+        let s = document.createElement("div");
+        s.className = "shape";
+        let size = Math.random() * 80 + 20;
+        s.style.width = size + "px";
+        s.style.height = (Math.random() > 0.6 ? "1px" : size + "px"); 
+        s.style.left = Math.random() * 100 + "vw";
+        s.style.bottom = "-150px";
+        s.style.animationDuration = Math.random() * 12 + 8 + "s";
+        s.style.animationDelay = Math.random() * 10 + "s";
+        document.body.appendChild(s);
+    }
+}
+
+function generateLevel(problem){
+    return [
+        {
+            title:"Introduction",
+            text:`At Jose Abad Santos High School, researchers are investigating a new phenomenon.
+
+Observed context:
+• Inconsistent data results
+• Feedback from student surveys
+• Observations during class sessions
+
+The identified research focus is:
+"${problem}"
+
+Select the statement that matches this problem.`,
+            options:[problem, "Students prefer online games over physical sports", "The school cafeteria needs more menu variety"],
+            correct:0
+        },
+        {
+            title:"Review of Related Literature",
+            text:`You are gathering studies to validate your focus on:
+"${problem}"
+
+Which source provides the most academic value?`,
+            options:["Peer-reviewed academic journals on educational psychology and environment.", "A viral video about student life hacks.", "A personal blog about general education."],
+            correct:0
+        },
+        {
+            title:"Statement of the Problem",
+            text:`Formulate the central research question for this study.`,
+            options:[`What is the significant impact of ${problem.toLowerCase()} on student research productivity?`, "How many hours do students spend on social media?"],
+            correct:0
+        },
+        {
+            title:"Research Design",
+            text:`You need to compute the statistical significance of your gathered data.`,
+            options:["Quantitative Research Design", "Biographical Narrative Design"],
+            correct:0
+        },
+        {
+            title:"Participants",
+            text:`Target Group: Grade 12 ICT Students.
+Population: 120 students.
+
+Who should participate?`,
+            options:["The 120 Grade 12 ICT students", "Students from nearby schools only"],
+            correct:0
+        },
+        {
+            title:"Instrument",
+            text:`How will you measure the students' responses to:
+"${problem}"?`,
+            options:["A validated survey questionnaire", "A casual group chat conversation"],
+            correct:0
+        },
+        {
+            title:"Results",
+            text:`The data shows a high correlation between the problem and student performance.`,
+            options:["Document results for final analysis", "Discard results that look negative"],
+            correct:0
+        },
+        {
+            title:"Recommendation",
+            text:`Based on the problem: "${problem}"
+What is your expert suggestion?`,
+            options:["Propose school-wide policy changes and support systems.", "Tell students to work harder on their own."],
+            correct:0
+        }
+    ];
+}
+
+function showHome(){
+    document.getElementById("app").innerHTML=`
+    <h1>Research Game</h1>
+    <p class="subtitle">Scholastic Methodology Protocol</p>
+    <div class="option-btn" onclick="playSfx(); selectDifficulty('easy')">Easy</div>
+    <div class="option-btn" onclick="playSfx(); selectDifficulty('medium')">Medium</div>
+    <div class="option-btn" onclick="playSfx(); selectDifficulty('hard')">Hard</div>
+    `;
+}
+
+function selectDifficulty(diff){
+    difficulty=diff;
+    document.getElementById("app").innerHTML=`
+    <h2>${diff.toUpperCase()} MODE</h2>
+    <div class="option-btn" onclick="playSfx(); startGame(1)">Case File 01</div>
+    <div class="option-btn" onclick="playSfx(); startGame(2)">Case File 02</div>
+    <div class="option-btn" onclick="playSfx(); showHome()">Back</div>
+    `;
+}
+
+function startGame(lvl){
+    level=lvl; stage=0; score=0; review=[];
+    renderStage();
+}
+
+function renderStage(){
+    let levelData=generateLevel(problems[difficulty][level-1]);
+    let current=levelData[stage];
+    let progress=(stage/TOTAL_STAGES)*100;
+    document.getElementById("app").innerHTML=`
+    <h2>Stage ${stage+1}: ${current.title}</h2>
+    <div id="progressBar"><div id="progressFill" style="width:${progress}%"></div></div>
+    <div class="scenario">${current.text}</div>
+    <div id="options"></div>
+    <div id="feedback"></div>
+    `;
+    current.options.forEach((opt,i)=>{
+        let btn=document.createElement("div");
+        btn.className="option-btn";
+        btn.innerText=opt;
+        btn.onclick=()=>handleAnswer(i,current,levelData);
+        document.getElementById("options").appendChild(btn);
+    });
+}
+
+function handleAnswer(index,current,levelData){
+    let fb=document.getElementById("feedback");
+    review.push({stage:stage+1, question:current.title, yourAnswer:current.options[index], correctAnswer:current.options[current.correct]});
+    if(index===current.correct){
+        playSfx('correct'); score+=10;
+        fb.className="feedback correct";
+        fb.innerText="VALIDATED: Methodology matches.";
+    }else{
+        playSfx('wrong');
+        fb.className="feedback wrong";
+        fb.innerText="ERROR: Principle Mismatch.";
+    }
+    setTimeout(()=>{
+        stage++;
+        if(stage>=TOTAL_STAGES) showSummary();
+        else renderStage();
+    },1500);
+}
+
+function showSummary(){
+    let rank=score>=80?"Expert Researcher":score>=60?"Developing Researcher":"Beginner Researcher";
+    let html=`
+    <h2>Data Finalized</h2>
+    <p class="subtitle">Score: ${score}/80 | Status: ${rank}</p>
+    <div class="review-area">
+    `;
+    review.forEach(r=>{
+        html+=`<hr><p style="font-size:0.9rem"><strong>Stage ${r.stage}: ${r.question}</strong><br>Result: ${r.yourAnswer === r.correctAnswer ? 'Correct' : 'Incorrect'}</p>`;
+    });
+    html+=`</div><div class="option-btn" onclick="playSfx(); showHome()">Restart Protocol</div>`;
+    document.getElementById("app").innerHTML=html;
+}
+
+createShapes();
+showHome();
+</script>
+</body>
+</html>

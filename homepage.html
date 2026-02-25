@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Research Game - Home</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<style>
+:root {
+  --bg-gradient: linear-gradient(135deg, #0a0f1e 0%, #161e2d 100%);
+  --glass-bg: rgba(255, 255, 255, 0.05);
+  --glass-border: rgba(34, 211, 238, 0.25);
+  --accent-cyan: #22d3ee;
+  --text-main: #f8fafc;
+}
+
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; touch-action: manipulation; }
+body {
+  font-family: 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg-gradient);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--text-main);
+  position: relative;
+}
+
+.shape { position: absolute; background: rgba(34, 211, 238, 0.07); border: 1px solid rgba(34, 211, 238, 0.15); z-index: 1; animation: float linear infinite; }
+@keyframes float {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  20% { opacity: 0.5; }
+  80% { opacity: 0.5; }
+  100% { transform: translate(150px, -110vh) rotate(360deg); opacity: 0; }
+}
+
+.container {
+  width: 90%; max-width: 750px; min-height: 500px;
+  background: var(--glass-bg); backdrop-filter: blur(30px);
+  padding: 40px; border-radius: 15px; border: 1px solid var(--glass-border);
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+  text-align: center; z-index: 10;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+
+/* LOGO STYLING */
+.game-logo {
+  width: 180px;
+  height: auto;
+  margin-bottom: 20px;
+  filter: drop-shadow(0 0 15px rgba(34, 211, 238, 0.4));
+}
+
+h1 { font-size: 2.5rem; margin: 0; color: var(--accent-cyan); letter-spacing: 3px; text-transform: uppercase; }
+.subtitle { font-size: 0.8rem; color: #94a3b8; margin-bottom: 30px; letter-spacing: 2px; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px; }
+p { color: #cbd5e1; line-height: 1.6; margin-bottom: 40px; max-width: 500px; }
+
+.start-btn {
+  padding: 18px 50px; border-radius: 4px; font-weight: 700; text-transform: uppercase;
+  text-decoration: none; background: var(--accent-cyan); color: #0a0f1e;
+  transition: 0.3s; box-shadow: 0 0 15px rgba(34, 211, 238, 0.3);
+}
+.start-btn:hover { transform: translateY(-3px); background: #fff; box-shadow: 0 0 25px var(--accent-cyan); }
+</style>
+</head>
+<body>
+<div id="shape-container"></div>
+<div class="container">
+  <img src="logo.png" alt="Research Game Logo" class="game-logo">
+  
+  <h1>RESEARCH GAME</h1>
+  <div class="subtitle">Scholastic Methodology Protocol</div>
+  <p>An interactive tool designed to help students understand research concepts and improve engagement through practical case scenarios.</p>
+  <a href="index.html" class="start-btn" onclick="playClick()">Start Game 🚀</a>
+</div>
+
+<script>
+function createShapes() {
+    const container = document.getElementById('shape-container');
+    for (let i = 0; i < 20; i++) {
+        let s = document.createElement("div");
+        s.className = "shape";
+        let size = Math.random() * 60 + 20;
+        s.style.width = size + "px";
+        s.style.height = (Math.random() > 0.6 ? "1px" : size + "px"); 
+        s.style.left = Math.random() * 100 + "vw";
+        s.style.bottom = "-100px";
+        s.style.animationDuration = Math.random() * 10 + 5 + "s";
+        container.appendChild(s);
+    }
+}
+let audioCtx;
+function playClick() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.frequency.setValueAtTime(450, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+}
+createShapes();
+</script>
+</body>
+</html>
